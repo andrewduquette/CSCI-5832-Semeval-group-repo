@@ -1,4 +1,36 @@
 # CSCI-5832 SemEval group repo
+Hypothesis-driven change detection: given a Swedish usage of a target word and one sense definition, predict whether the usage expresses that sense (1) or not (0). Metric: per-word macro-F1, averaged over words.
+
+We train a small Transformer cross-encoder from scratch (no pretrained models), with low compute, for easy replication.
+
+## Data
+Data is not in repo utilize the shared google docs until updated further
+
+
+## Data loading
+
+Loads the Swedish dev set into one DataFrame (usage + definition + label).
+
+```bash
+python data_loader.py data/dev   # expect (1983, 11)
+```
+
+## Data analysis
+
+Label balance, usages per period, sentence lengths, plus plots.
+
+```bash
+python analyze_data.py
+```
+
+## CV splits
+
+5-fold CV over the 10 Swedish dev words, grouped by word so test words are unseen. Stratified by label, so folds hold 1-3 test words instead of exactly 2 (seed 42). This format is used to help skewed words spread across folds, training size slightly varies however eval metrics average F1 per word and every word is tested exactly once.
+
+
+```bash
+python cv_splits.py   # 5 folds, every word tested once
+```
 
 ## Model B skeleton
 

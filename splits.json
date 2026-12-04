@@ -1,0 +1,87 @@
+[
+  {
+    "fold": 0,
+    "train_words": [
+      "dumpa",
+      "exportera",
+      "fröken",
+      "förort",
+      "herre",
+      "kvinna",
+      "motiv",
+      "skär",
+      "suga"
+    ],
+    "test_words": [
+      "fru"
+    ]
+  },
+  {
+    "fold": 1,
+    "train_words": [
+      "dumpa",
+      "exportera",
+      "fru",
+      "förort",
+      "motiv",
+      "skär",
+      "suga"
+    ],
+    "test_words": [
+      "fröken",
+      "herre",
+      "kvinna"
+    ]
+  },
+  {
+    "fold": 2,
+    "train_words": [
+      "dumpa",
+      "exportera",
+      "fru",
+      "fröken",
+      "förort",
+      "herre",
+      "kvinna",
+      "skär"
+    ],
+    "test_words": [
+      "motiv",
+      "suga"
+    ]
+  },
+  {
+    "fold": 3,
+    "train_words": [
+      "fru",
+      "fröken",
+      "förort",
+      "herre",
+      "kvinna",
+      "motiv",
+      "suga"
+    ],
+    "test_words": [
+      "dumpa",
+      "exportera",
+      "skär"
+    ]
+  },
+  {
+    "fold": 4,
+    "train_words": [
+      "dumpa",
+      "exportera",
+      "fru",
+      "fröken",
+      "herre",
+      "kvinna",
+      "motiv",
+      "skär",
+      "suga"
+    ],
+    "test_words": [
+      "förort"
+    ]
+  }
+]
