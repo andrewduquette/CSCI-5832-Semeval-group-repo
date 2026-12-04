@@ -4,7 +4,7 @@ in:
 data/dev/SV/usages.jsonl -> one usage per line: word, sentence_id, text, pos, period_label, start, end, year
 data/dev/SV/definitions.jsonl -> one target-sense definition per word
 data/dev/SV/subtask2.jsonl -> gold 0/1 label per usage (dev only, not in test)
-data/synth_raw/sentences/<k>_senses/<lemma>.jsonl   lemma, sense_id, start, end, pos, year, text
+data/synth_en/generated_sentences/<k>_senses/<lemma>.jsonl   lemma, sense_id, start, end, pos, year, text
 
 out:
 load_split("data/dev") -> DataFrame, 1 row per usage (dev:1,983 rows)
