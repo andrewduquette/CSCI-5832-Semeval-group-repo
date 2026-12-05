@@ -32,6 +32,17 @@ python analyze_data.py
 python cv_splits.py   # 5 folds, every word tested once
 ```
 
+## Tokenizer
+
+From-scratch BPE (Sennrich et al., 2016) with an end-of-word marker `</w>`, trained on Swedish dev text, definitions and synthetic English. Specials: `[PAD] [UNK] [CLS] [SEP] [MASK] <t> </t>` plus 20-year tokens `<y1800>`…`<y2020>`.
+
+```python
+from tokenizer import train_bpe, save
+
+vocab, merges = train_bpe(texts, 4000)   # 2000 | 4000 | 8000
+save(vocab, merges, "tokenizers/bpe_4000.json")
+```
+
 ## Model B skeleton
 
 From-scratch cross-encoder (`model_b/`) for Subtask 2 — architecture only.
