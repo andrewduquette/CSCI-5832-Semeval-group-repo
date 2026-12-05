@@ -66,5 +66,67 @@ def train_bpe(txts, v, min_freq = 2):
 def save(vocab, merges, path):
     data = {"vocab": vocab, "merges": [list(m) for m in merges]}
     with open(path, "w", encoding = "utf-8") as f:
-        json.dump(data, f, ensure_ascii=False)
+        json.dump(data, f, ensure_ascii = False)
+
+#map to one id
+special_re = re.compile("(" + "|".join(re.escape(t) for t in special_toks + year_toks) + ")")
+
+#read the save and vocab ranks
+def load(path):
+    with open(path, encoding = "utf-8") as f:
+        data = json.load(f)
+    ranks = {tuple(m): i for i, m in enumerate(data["merges"])}
+    return data["vocab"], ranks
+
+#keep adjacent pairs on each pass
+def encode_word(word, ranks):
+    s = list(word) + [end]
+    while len(s) > 1:
+        pairs = [p for p in zip(s, s[1:]) if p in ranks]
+        if not pairs:
+            break
+        best = min(pairs, key=ranks.get)
+        s = merge(s, best, best[0] + best[1])
+    return s
+
+#encode strings to ids
+def encode(txt, vocab, ranks, cache=None):
+    cache = {} if cache is None else cache
+    unk = vocab["[UNK]"]
+    ids = []
+    for part in special_re.split(txt): #seprate special toks
+        if special_re.fullmatch(part):
+            ids.append(vocab[part])
+            continue
+        for w in pre_tokenize(part): #pre tokenize then encode and use unk token for unknown words
+            if w not in cache:
+                cache[w] = [vocab.get(t, unk) for t in encode_word(w, ranks)]
+            ids.extend(cache[w])
+    return ids
+
+
+if __name__ == "__main__":
+    #imports
+    import sys
+    from pathlib import Path
+    from data_loader import load_split, load_synthetic
+
+    dev_dir = sys.argv[1] if len(sys.argv) > 1 else "data/dev"
+    synth_dir = sys.argv[2] if len(sys.argv) > 2 else "data/synth_en"
+    dev = load_split(dev_dir) #loads for dev and synth training 
+    synth = load_synthetic(synth_dir)
+    synth = synth.sample(n = min(100000, len(synth)), random_state=42)
+    txts = list(dev["text"]) + list(dev["definition"].unique()) + list(synth["text"]) 
+    n_words = sum(len(pre_tokenize(t)) for t in dev["text"])
+    Path("tokenizers").mkdir(exist_ok = True)
+    #different vocab sizes 
+    for v in (2000, 4000, 8000):
+        vocab, merges = train_bpe(txts, v)
+        path = f"tokenizers/bpe_{v}.json" #path to save for json
+        save(vocab, merges, path)
+        vocab, ranks = load(path)
+        cache = {}
+        ids = [i for t in dev["text"] for i in encode(t, vocab, ranks, cache)]
+        unk_rate = ids.count(vocab["[UNK]"]) / len(ids) #unk tok rate
+        print(f"{path}: vocab {len(vocab)}, SV tokens/word {len(ids) / n_words:.2f}, UNK rate {unk_rate:.4f}") #prints/cehcks
 
