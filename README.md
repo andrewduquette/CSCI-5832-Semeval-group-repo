@@ -51,6 +51,14 @@ Official Subtask 2 metric: macro-F1 per word, averaged over words. Also picks th
 python evaluate.py gold.jsonl pred.jsonl   # per-word F1 + task score
 ```
 
+## Baselines
+
+Reference points for the results table: all-yes, all-no and TF-IDF similarity (usage vs definition, ranked within each word). Scored on the same CV folds and metric as the model, with the TF-IDF threshold picked on train words only, so every row is directly comparable.
+
+```bash
+python baselines.py   # prints all_yes | all_no | tfidf task score
+```
+
 ## Model B skeleton
 
 From-scratch cross-encoder (`model_b/`) for Subtask 2 — architecture only.
