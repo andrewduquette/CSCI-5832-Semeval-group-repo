@@ -59,6 +59,16 @@ Reference points for the results table: all-yes, all-no and TF-IDF similarity (u
 python baselines.py   # prints all_yes | all_no | tfidf task score
 ```
 
+## Input builder
+
+Turns each (usage, definition) pair into the model input `[CLS] <year> left <t> target </t> right [SEP] lemma : definition [SEP]`, plus target/definition masks for the model head. Fixes bad target offsets and trims context to max length while keeping the target and definition. Shared by fine-tuning and pretraining so both stages use the same format.
+
+```python
+from dataset import PairDataset, collate, usage_rows
+
+ds = PairDataset(usage_rows(df), vocab, ranks, max_len=128)   # markers = False | use_year = False for ablations
+```
+
 ## Model B skeleton
 
 From-scratch cross-encoder (`model_b/`) for Subtask 2 — architecture only.
