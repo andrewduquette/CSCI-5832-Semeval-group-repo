@@ -7,25 +7,25 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 from data_loader import load_split
-from evaluate import best_threshold, per_word_f1, task_score
+from evaluate import best_threshold_task, per_word_f1, predict_with_threshold, task_score
 
-#trivial methods for baseline comparisons tfdif (floor) ideally our model beats
 def tfidf_scores(df):
     vec = TfidfVectorizer().fit(pd.concat([df["text"], df["definition"].drop_duplicates()])) #learsn word vocab and idf weights form usage/def
-    sim = vec.transform(df["text"]).multiply(vec.transform(df["definition"])).sum(axis = 1).A1 # cosine sim between usage and def (vecs len nromailzed)
-    return pd.Series(sim, index = df.index).groupby(df["word"]).rank(pct = True) #similarites to % ranks within each word (0-1)
+    return vec.transform(df["text"]).multiply(vec.transform(df["definition"])).sum(axis = 1).A1 # raw cosine sim between usage and def (vecs len nromailzed); ranked within word inside the threshold helpers
 
-#score all 3 baselines on every cv fold (same as model)
 def run_baselines(df, folds):
-    rank = tfidf_scores(df)
+    raw = tfidf_scores(df) # dumb floor, hopefully the model beats this
     rows = []
-    for fold in folds:
+    for fold in folds: # same cv folds as the model
         tr = df["word"].isin(fold["train_words"]) #mask for train
-        te = df["word"].isin(fold["test_words"]) #mask for held out 
-        thr, val = best_threshold(rank[tr].values, df.loc[tr, "label"].values) #pick cutoff where rank>= thr means yes (decision gives best macro-f1 on train)
-        preds = {"all_yes": np.ones(te.sum(), dtype = int),"all_no": np.zeros(te.sum(), dtype = int),"tfidf": (rank[te].values >= thr).astype(int),} #all no/all yes and tfidf
+        te = df["word"].isin(fold["test_words"]) #mask for held out
+        thr, val, _ = best_threshold_task(df.loc[tr].assign(score = raw[tr])) #pick within-word rank cutoff (rank>= thr means yes) that gives best per-word macro-f1 on train
+        preds = {"all_yes": np.ones(te.sum(), dtype = int), "all_no": np.zeros(te.sum(), dtype = int), "tfidf": None} #all no/all yes and tfidf
         for name, p in preds.items(): #score each baseline with eval metrics and save one row per baseline fold (rows have same format as models)
-            scores = per_word_f1(df[te].assign(pred = p))
+            if name == "tfidf":
+                scores = predict_with_threshold(df[te], raw[te], thr) # same within-word cutoff we picked on train
+            else:
+                scores = per_word_f1(df[te].assign(pred = p)) # all yes / all no, no threshold
             rows.append({"name": name, "fold": fold["fold"], "seed": 0, "threshold": thr if name == "tfidf" else None, "val_f1": val if name == "tfidf" else None, "test_f1": task_score(scores), "per_word": scores})
     return rows
 
