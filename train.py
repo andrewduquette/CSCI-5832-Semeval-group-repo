@@ -22,7 +22,7 @@ def get_device():
         return "mps" # apple gpu
     return "cpu"
 
-#set for reporducaibility
+#set for reproducibility
 def set_seed(seed):
     random.seed(seed)
     np.random.seed(seed)
@@ -41,11 +41,7 @@ def make_model(preset, vocab, device, init=None):
 
 
 def model_inputs(batch, device):
-<<<<<<< HEAD
-    return {k: v.to(device) for k, v in batch.items() if k != "label"}
-=======
     return {k: v.to(device) for k, v in batch.items() if k != "label"} # label stays off the model call
->>>>>>> b99718d51385c088f76ad495f460d9c1951a3fb9
 
 #run over data without grad
 def predict(model, ds, device, batch_size=64):
@@ -56,13 +52,8 @@ def predict(model, ds, device, batch_size=64):
             probs.append(torch.sigmoid(model(**model_inputs(batch, device))).cpu()) # p(yes) per example
     return torch.cat(probs).numpy()
 
-<<<<<<< HEAD
-#choose n whose pos rate is clsoest to avg
-def pick_val_word(df, train_words):
-=======
-
+#choose n words whose pos rate is closest to avg
 def pick_val_words(df, train_words, n=2):
->>>>>>> b99718d51385c088f76ad495f460d9c1951a3fb9
     rates = df[df["word"].isin(train_words)].groupby("word")["label"].mean()
     if len(rates) <= n:
         return list(rates.index)
