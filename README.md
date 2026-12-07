@@ -1,4 +1,4 @@
-# CSCI-5832 SemEval group repo
+# CSCI-5832 Team 1 SemEval-2027 Task 3 Subtask 2 group repo 
 Hypothesis-driven change detection: given a Swedish usage of a target word and one sense definition, predict whether the usage expresses that sense (1) or not (0). Metric: per-word macro-F1, averaged over words.
 
 We train a small Transformer cross-encoder from scratch (no pretrained models), with low compute, for easy replication.
@@ -168,3 +168,6 @@ print(count_parameters(model))
 ```bash
 python -m model.model   # print param counts for presets
 ```
+
+## AI Ackowledgment 
+Parts of the code and README were written with help from an AI assistant (Claude) and were reviewed, tested and edited by the team. All experiments were run by us, and all results come from our own runs and work.
