@@ -4,7 +4,13 @@ Hypothesis-driven change detection: given a Swedish usage of a target word and o
 We train a small Transformer cross-encoder from scratch (no pretrained models), with low compute, for easy replication.
 
 ## Data
-Data is not in repo utilize the shared google docs until updated further
+Data is not in the repo (data/ is gitignored). Download dev.zip and sentences.zip from CodaBench.
+
+## Setup
+```bash
+pip install -r requirements.txt
+```
+On Colab, mount Drive and unzip the data into data/ first.
 
 
 ## Data loading
@@ -37,18 +43,18 @@ python cv_splits.py   # 5 folds, every word tested once
 From-scratch BPE (Sennrich et al., 2016) with an end-of-word marker `</w>`, trained on Swedish dev text, definitions and synthetic English. Specials: `[PAD] [UNK] [CLS] [SEP] [MASK] <t> </t>` plus 20-year tokens `<y1800>`…`<y2020>`. Encoding replays merges in learned order.
 
 ```python
-from tokenizer import train_bpe, save
+from bpe_tokenizer import train_bpe, save
 
-vocab, merges = train_bpe(texts, 4000)   # 2000 | 4000 | 8000
-save(vocab, merges, "tokenizers/bpe_4000.json")
+python bpe_tokenizer.py   # trains 2000/4000/8000 vocabs, prints Swedish tokens/word + UNK rate
 ```
 
 ## Scorer
 
 Official Subtask 2 metric: macro-F1 per word, averaged over words. Also picks the decision threshold on train/val words only, never test words.
 
-```bash
-python evaluate.py gold.jsonl pred.jsonl   # per-word F1 + task score
+```
+from evaluate import per_word_f1, task_score, best_threshold
+score = task_score(per_word_f1(df))   # df has word, label, pred
 ```
 
 ## Baselines
@@ -69,12 +75,12 @@ from dataset import PairDataset, collate, usage_rows
 ds = PairDataset(usage_rows(df), vocab, ranks, max_len=128)   # markers = False | use_year = False for ablations
 ```
 
-## Model B skeleton
+## Model
 
-From-scratch cross-encoder (`model_b/`) for Subtask 2 — architecture only.
+From-scratch cross-encoder (`model/`) for Subtask 2 — architecture only.
 
 ```python
-from model_b import ModelConfig, build_model, count_parameters
+from model import ModelConfig, build_model, count_parameters
 
 cfg = ModelConfig.preset("small")   # tiny | small | base | medium
 model = build_model(cfg)

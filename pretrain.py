@@ -1,4 +1,4 @@
-"""Pretrain the cross-encoder on synthetic English: do two usages of a lemma share a sense?"""
+#imports
 import argparse
 from collections import defaultdict
 from pathlib import Path
@@ -12,9 +12,8 @@ from data_loader import load_synthetic
 from dataset import PairDataset, collate
 from train import get_device, make_model, model_inputs, predict, set_seed
 
-
+#Samples sentences from synth and pairs each with sense label and different sense of same lemma
 def make_pairs(df, n, seed):
-    """Sample n anchor sentences; pair each with one same-sense and one other-sense sentence."""
     rng = np.random.default_rng(seed)
     groups = {k: g.index.values for k, g in df.groupby(["lemma", "sense_id"])}
     senses = defaultdict(list)
@@ -33,16 +32,14 @@ def make_pairs(df, n, seed):
         pairs += [(i, j, 1.0), (i, k, 0.0)]
     return pairs
 
-
+#rpw index pairs into fields for dataset
 def pair_rows(df, pairs):
-    """Turn index pairs into dataset rows: anchor sentence vs. partner sentence."""
     return [(df.at[i, "text"], int(df.at[i, "start"]), int(df.at[i, "end"]), df.at[i, "year"],
              df.at[i, "lemma"], df.at[j, "text"], y) for i, j, y in pairs]
 
-
+#loads synth hold 5% train on pairs and report (save checkpoints)
 def pretrain(synth_dir, tok_path, preset, out_path, n=100000, epochs=1, lr=3e-4,
              batch_size=64, seed=42, device=None, log=print):
-    """Train on synthetic same-sense pairs, report held-out accuracy, save the weights."""
     device = device or get_device()
     set_seed(seed)
     vocab, ranks = load(tok_path)

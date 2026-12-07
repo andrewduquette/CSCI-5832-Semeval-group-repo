@@ -1,4 +1,4 @@
-"""Run every config x seed x fold, appending one row per run to results.csv."""
+#imports
 import argparse
 import json
 import time
@@ -13,9 +13,11 @@ from data_loader import load_split
 from pretrain import pretrain
 from train import train_fold
 
+#presets
 BASE = {"preset": "small", "vocab": 4000, "lr": 3e-4, "epochs": 10, "batch_size": 32,
         "markers": True, "year": True, "init": "none"}
 
+#hold configs for experiment changes
 CONFIGS = {
     "dev_only": {},
     "pretrain_finetune": {"init": "pretrain"},
@@ -29,29 +31,26 @@ CONFIGS = {
     "lr_1e-4": {"lr": 1e-4},
     "lr_1e-3": {"lr": 1e-3},
 }
-
+#reporducability
 SEEDS = [1, 2, 3]
 
 COLUMNS = ["name", "seed", "fold", "preset", "vocab", "lr", "epochs", "batch_size", "markers", "year",
            "init", "val_word", "epoch", "threshold", "val_f1", "test_f1", "n_params", "secs", "per_word"]
 
-
+#read results and return
 def finished(path):
-    """Return the (name, seed, fold) runs already in the results file."""
     if not Path(path).exists():
         return set()
     df = pd.read_csv(path)
     return set(zip(df["name"], df["seed"], df["fold"]))
 
-
+#append results
 def append_row(path, row):
-    """Append one result row, writing the header only for a new file."""
     row = {**row, "per_word": json.dumps(row["per_word"], ensure_ascii=False)}
     pd.DataFrame([row]).reindex(columns=COLUMNS).to_csv(path, mode="a", header=not Path(path).exists(), index=False)
 
-
+#average per word f1 over 10 words per seed then report stats over seeds for config
 def summarize(path):
-    """Print mean and std over seeds of the score over all 10 words, per config."""
     df = pd.read_csv(path)
     out = []
     for name, g in df.groupby("name", sort=False):

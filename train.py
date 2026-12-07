@@ -1,4 +1,4 @@
-"""Fine-tune the cross-encoder on one CV fold and score its test words."""
+#imports
 import argparse
 import copy
 import json
@@ -14,25 +14,22 @@ from dataset import PairDataset, collate, usage_rows
 from evaluate import best_threshold, per_word_f1, task_score
 from model import ModelConfig, build_model, count_parameters
 
-
+#check for gpu else cpu
 def get_device():
-    """Use a GPU when there is one (cuda or Apple mps), else the CPU."""
     if torch.cuda.is_available():
         return "cuda"
     if torch.backends.mps.is_available():
         return "mps"
     return "cpu"
 
-
+#set for reporducaibility
 def set_seed(seed):
-    """Seed python, numpy and torch so runs repeat."""
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
 
-
+#build model based on configs
 def make_model(preset, vocab, device, init=None):
-    """Build a model from a size preset, sized to the vocab, optionally from saved weights."""
     cfg = ModelConfig.preset(preset)
     cfg.vocab_size = len(vocab)
     model = build_model(cfg).to(device)
@@ -42,12 +39,10 @@ def make_model(preset, vocab, device, init=None):
 
 
 def model_inputs(batch, device):
-    """Move a batch to the device, without the label."""
     return {k: v.to(device) for k, v in batch.items() if k != "label"}
 
-
+#run over data without grad
 def predict(model, ds, device, batch_size=64):
-    """Return the model's probability of label 1 for every example."""
     model.eval()
     probs = []
     with torch.no_grad():
@@ -55,15 +50,13 @@ def predict(model, ds, device, batch_size=64):
             probs.append(torch.sigmoid(model(**model_inputs(batch, device))).cpu())
     return torch.cat(probs).numpy()
 
-
+#choose n whose pos rate is clsoest to avg
 def pick_val_word(df, train_words):
-    """Hold out the training word whose positive rate is closest to the average."""
     rates = df[df["word"].isin(train_words)].groupby("word")["label"].mean()
     return (rates - rates.mean()).abs().idxmin()
 
-
+#train/eval one fold 
 def train_fold(df, fold, cfg, seed, vocab, ranks, init=None, device=None, log=print):
-    """Train on a fold, pick epoch and threshold on the held-out word, score the test words."""
     device = device or get_device()
     set_seed(seed)
     val_word = pick_val_word(df, fold["train_words"])
@@ -73,6 +66,7 @@ def train_fold(df, fold, cfg, seed, vocab, ranks, init=None, device=None, log=pr
     model = make_model(cfg["preset"], vocab, device, init)
     max_len = model.cfg.max_len
 
+#wrap usages in pair with run configs
     def make_ds(d):
         return PairDataset(usage_rows(d), vocab, ranks, max_len, cfg["markers"], cfg["year"])
 
