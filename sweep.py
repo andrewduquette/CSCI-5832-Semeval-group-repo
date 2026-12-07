@@ -1,4 +1,4 @@
-"""Run every config x seed x fold, appending one row per run to results.csv."""
+"""Run the improved configs x seed x fold, appending one row per run to results.csv."""
 import argparse
 import json
 import time
@@ -13,45 +13,46 @@ from data_loader import load_split
 from pretrain import pretrain
 from train import train_fold
 
-BASE = {"preset": "small", "vocab": 4000, "lr": 3e-4, "epochs": 10, "batch_size": 32,
-        "markers": True, "year": True, "init": "none"}
+# Defaults from the first sweep's ablations: keep markers/year, prefer the higher LR, balance labels.
+BASE = {"preset": "small", "vocab": 4000, "lr": 1e-3, "epochs": 10, "batch_size": 32,
+        "markers": True, "year": True, "init": "none",
+        "balance": True, "n_val_words": 2, "pretrain_lr_scale": 1.0}
 
 CONFIGS = {
-    "dev_only": {},
-    "pretrain_finetune": {"init": "pretrain"},
-    "synthetic_only": {"init": "pretrain", "epochs": 0},
-    "size_tiny": {"preset": "tiny"},
-    "size_base": {"preset": "base"},
-    "no_markers": {"markers": False},
-    "no_year": {"year": False},
-    "vocab_2000": {"vocab": 2000},
-    "vocab_8000": {"vocab": 8000},
-    "lr_1e-4": {"lr": 1e-4},
-    "lr_1e-3": {"lr": 1e-3},
+    # improved training, no pretrain
+    "improved_dev": {},
+    "improved_tiny": {"preset": "tiny"},
+    "improved_lr3e4": {"lr": 3e-4},
+    # synthetic init only (best in the first sweep)
+    "synthetic_only": {"init": "pretrain", "epochs": 0, "pretrain_lr_scale": 1.0},
+    # gentler EN -> SV finetune
+    "pretrain_gentle": {"init": "pretrain", "lr": 1e-3, "pretrain_lr_scale": 0.3, "epochs": 6},
+    "pretrain_gentle_long": {"init": "pretrain", "lr": 3e-4, "pretrain_lr_scale": 1.0, "epochs": 10},
+    # ablate the new pieces
+    "no_balance": {"balance": False},
+    "one_val_word": {"n_val_words": 1},
 }
 
 SEEDS = [1, 2, 3]
 
 COLUMNS = ["name", "seed", "fold", "preset", "vocab", "lr", "epochs", "batch_size", "markers", "year",
-           "init", "val_word", "epoch", "threshold", "val_f1", "test_f1", "n_params", "secs", "per_word"]
+           "init", "balance", "n_val_words", "pretrain_lr_scale",
+           "val_word", "epoch", "threshold", "val_f1", "test_f1", "n_params", "secs", "per_word"]
 
 
 def finished(path):
-    """Return the (name, seed, fold) runs already in the results file."""
     if not Path(path).exists():
         return set()
     df = pd.read_csv(path)
-    return set(zip(df["name"], df["seed"], df["fold"]))
+    return set(zip(df["name"], df["seed"], df["fold"])) # already in the csv, skip on a restart
 
 
 def append_row(path, row):
-    """Append one result row, writing the header only for a new file."""
     row = {**row, "per_word": json.dumps(row["per_word"], ensure_ascii=False)}
-    pd.DataFrame([row]).reindex(columns=COLUMNS).to_csv(path, mode="a", header=not Path(path).exists(), index=False)
+    pd.DataFrame([row]).reindex(columns=COLUMNS).to_csv(path, mode="a", header=not Path(path).exists(), index=False) # header only when the file is new
 
 
 def summarize(path):
-    """Print mean and std over seeds of the score over all 10 words, per config."""
     df = pd.read_csv(path)
     out = []
     for name, g in df.groupby("name", sort=False):
@@ -59,10 +60,10 @@ def summarize(path):
         for _, s in g.groupby("seed"):
             words = {}
             for pw in s["per_word"]:
-                words.update(json.loads(pw))
-            per_seed.append(np.mean(list(words.values())))
+                words.update(json.loads(pw)) # pool every fold for this seed
+            per_seed.append(np.mean(list(words.values()))) # one score over all 10 words
         out.append({"name": name, "mean": np.mean(per_seed), "std": np.std(per_seed), "seeds": len(per_seed)})
-    print(pd.DataFrame(out).to_string(index=False, float_format="%.3f"))
+    print(pd.DataFrame(out).to_string(index=False, float_format="%.3f")) # mean/std across seeds
 
 
 def main():
@@ -92,11 +93,11 @@ def main():
             init = f"runs/pretrain_{cfg['preset']}_{cfg['vocab']}.pt"
             if not Path(init).exists():
                 pretrain(a.synth, f"tokenizers/bpe_{cfg['vocab']}.json", cfg["preset"], init,
-                         n=a.n_synth, epochs=a.pretrain_epochs)
+                         n=a.n_synth, epochs=a.pretrain_epochs) # only train the english init once
         for seed in SEEDS:
             for fold in folds:
                 if (name, seed, fold["fold"]) in done:
-                    continue
+                    continue # already logged
                 print(f"{name} seed {seed} fold {fold['fold']}")
                 t = time.time()
                 res = train_fold(df, fold, cfg, seed, vocab, ranks, init=init)
